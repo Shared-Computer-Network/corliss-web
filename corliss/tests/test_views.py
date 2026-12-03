@@ -102,7 +102,7 @@ class FooterTests(TestCase):
 
     @override_settings(
         VERSION="v0.9.9",
-        VERSION_URL="https://github.com/Z-Space-Society/Corliss/releases/tag/v0.9.9",
+        VERSION_URL="https://github.com/Shared-Computer-Network/corliss-web/releases/tag/v0.9.9",
     )
     def test_linkable_version_renders_as_an_anchor(self):
         # The state the cluster is always in (clean checkout, exactly on a tag),
