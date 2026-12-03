@@ -27,7 +27,7 @@ from pathlib import Path
 
 # The canonical home of this code. Not a setting and not env-driven: it is a fact
 # about the codebase, identical in every deployment.
-REPO_URL = "https://github.com/Z-Space-Society/Corliss"
+REPO_URL = "https://github.com/Shared-Computer-Network/corliss-web"
 
 # `git describe` output for a checkout *past* its nearest tag:
 # `v0.2.0-3-gabc1234` — tag, commit distance, then `g` + the abbreviated sha.
