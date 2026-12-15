@@ -469,7 +469,12 @@ STACK = [
                 _happyview,
             ),
             Probe("litellm", "LiteLLM", "API gateway in front of the models", _litellm),
-            Probe("scn-notes", "SCN Notes", "Shared notes: Automerge sync, the notes API and MCP", _sync_relay),
+            Probe(
+                "scn-notes",
+                "SCN Notes",
+                "Shared notes: Automerge sync, the notes API and MCP",
+                _sync_relay,
+            ),
             Probe(
                 "pds",
                 "PDS",
