@@ -341,14 +341,14 @@ make the recovery path depend on the very thing being recovered.
 It buys that admin nothing else. Entitlements — the tier an `id_token` will
 carry — come from `membership_for`, so an admin with no grant enters Corliss and
 receives nothing they were never granted. **GATE-for-Corliss and
-ENTITLE-for-Open-WebUI stay two questions**, which is also how "admin does not
+ENTITLE-for-a-relying-party stay two questions**, which is also how "admin does not
 imply member" is answered without inventing a grant.
 
 Two surfaces ask, both through `membership_denial` in `corliss/views.py`:
 
 | Surface | How, and why it is gated |
 | ------- | ------------------------ |
-| `/oidc/authorize` | **the one that matters.** The handoff into Open WebUI, reached on *every* exchange — so it is the only place that can refuse a session established before the gate existed, or one whose owner has been revoked since they signed in. Gating login alone is a gate with a hole in it. Asks **inline** rather than by decorator, because the relying-party validation above it has to run first: a decorator would answer an unregistered `client_id` with a login form instead of `unauthorized_client` |
+| `/oidc/authorize` | **the one that matters.** The handoff into every relying party, reached on *every* exchange — so it is the only place that can refuse a session established before the gate existed, or one whose owner has been revoked since they signed in. Gating login alone is a gate with a hole in it. Asks **inline** rather than by decorator, because the relying-party validation above it has to run first: a decorator would answer an unregistered `client_id` with a login form instead of `unauthorized_client` |
 | `/api/` | `@member_required`, which is the decorator over the same helper |
 
 Neither the login nor the hop back from it is gated. A non-member gets their
@@ -371,8 +371,8 @@ would have to be remembered as exemptions:
 signed-in-but-not-a-member state is the gate's user-facing form and the only
 place membership can be asked for, so `authorize` refuses to there rather than
 returning an OIDC `error=access_denied` to the relying party — a deliberate
-deviation, because the spec-shaped answer leaves the person inside Open WebUI
-reading a generic failure with nowhere to go.
+deviation, because the spec-shaped answer leaves the person inside the relying
+party reading a generic failure with nowhere to go.
 
 **The nav shows the gated surfaces to a non-member and opens neither.** Chat and
 API render as disabled entries on the same `may_enter` condition the pages
@@ -382,7 +382,7 @@ what membership is *for* — the home page explains the refusal, but the nav is
 where the cluster says what it has — while a live link is a promise broken on
 the next click. They are `<span>`s rather
 than `<a>`s without an `href`, so there is nothing to click, focus, or
-middle-click into a tab. Chat still vanishes entirely when `OPENWEBUI_URL` is unset:
+middle-click into a tab. Chat still vanishes entirely when `CHAT_URL` is unset:
 a closed door says "not for you yet", which on a cluster with no chat deployed
 would be a different statement, and a false one.
 

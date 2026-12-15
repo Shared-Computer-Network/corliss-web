@@ -63,7 +63,6 @@ class UnconfiguredTests(TestCase):
             health._caddy,
             health._litellm,
             health._happyview,
-            health._open_webui,
             health._scn_chat,
             health._beszel,
         )
