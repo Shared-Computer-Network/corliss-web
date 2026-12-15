@@ -14,7 +14,7 @@ It is a bridge between two protocols:
   (Claude, Claude Code, the SCN Sync plugin), issuing short-lived access tokens
   for the cluster's notes service. See [Public clients](#public-clients-claude-claude-code-and-scn-sync).
 
-Anything that speaks OIDC (Open WebUI, Grafana, …) can sit behind it.
+Anything that speaks OIDC (Beszel, Grafana, …) can sit behind it.
 
 Signing in is not the same as being allowed in, so there is a third, much
 smaller surface: Corliss caches **who is a member** from an external registry
@@ -96,7 +96,7 @@ to activate. `uv run python manage.py …` is the explicit equivalent.
 
 Configuration is entirely env-driven — see [`.env.example`](.env.example) for
 the full list. `.env` is git-ignored; **never commit secrets or private keys**.
-`OPENWEBUI_URL` drives the nav's "Open WebUI" entry under Tools, `CHAT_URL` the nav's
+`CHAT_URL` drives the nav's
 **Chat** entry (scn-chat's public origin), and `API_URL` both the
 endpoint shown on `/api/` and the
 "LiteLLM" entry in the Manage menu (`API_URL` + `/ui/`, cluster admins
@@ -759,7 +759,6 @@ any one service, and nothing else in Corliss has business knowing Garage exists.
 | LiteLLM | `GET /health/liveliness`. |
 | SCN Notes | `GET /health`. |
 | PDS | `GET /xrpc/_health`, its readiness endpoint: "up" means its storage answered too. |
-| Open WebUI | `GET /health`. |
 | scn-chat | `GET /api/health`, which runs `select 1` against its database: "up" means its storage answered too. |
 
 Every row is something that can be asked. The list carried a **Manage Console**
@@ -939,14 +938,13 @@ The endpoint is `GARAGE_S3_URL`, shared with the Garage probe. With any of the
 bucket or key settings blank the version columns read "not recorded" and nothing
 else on the page changes.
 
-Only these six need settings: HappyView, LiteLLM and Open WebUI are already
-reached by address elsewhere and their probes reuse `MEMBERSHIP_REGISTRY_URL`
-(with `MEMBERSHIP_REGISTRY_HOST`), `LITELLM_URL` and
-`OIDC_BACKCHANNEL_LOGOUT_URI`. A second setting naming the same host is a second
+Only these six need settings: HappyView and LiteLLM are already reached by
+address elsewhere and their probes reuse `MEMBERSHIP_REGISTRY_URL` (with
+`MEMBERSHIP_REGISTRY_HOST`) and `LITELLM_URL`. A second setting naming the same host is a second
 thing to get wrong.
 
 **Every address is internal, without exception.** A probe pointed at a public
-origin measures the edge in front of the service rather than the service. `API_URL`, `OPENWEBUI_URL` and `CHAT_URL` are hrefs for a
+origin measures the edge in front of the service rather than the service. `API_URL` and `CHAT_URL` are hrefs for a
 browser and are never probe targets.
 
 **`REDIS_URL` is a probe target and nothing else.** Corliss holds no Redis
@@ -1277,10 +1275,8 @@ of **Workspaces** and **Connect**, **Chat** (hidden when `CHAT_URL` is unset),
   a choice to make when scn-chat's gating is settled.
 
 **Tools has two groups, and they are not one list with a rule in it.** *Hosted
-apps* run on this cluster and answer to GATE — Open WebUI is closed to a
-non-member exactly the way the API is, and disappears when `OPENWEBUI_URL` is unset,
-since a disabled entry for something not deployed would be a false statement.
-Parascribe has no UI of its own, so its entry is `/tools/parascribe/`, a
+apps* run on this cluster and answer to GATE. (Open WebUI was the other
+entry until v1.16.0 removed it.) Parascribe has no UI of its own, so its entry is `/tools/parascribe/`, a
 quickstart for the transcription endpoint. That page is signed-in rather than
 member-gated because it is documentation: the key it needs is behind GATE on
 `/api/`, and it names only the transcription models the reader's own tier
@@ -1398,8 +1394,8 @@ listed first and shown, and the old ones after keep working unshown.
 
 ## Public clients: Claude, Claude Code and SCN Sync
 
-Open WebUI is a confidential client: it holds a secret and is described by
-settings. Corliss also serves **public** clients, which hold no secret: the
+A confidential client holds a secret and is described by settings (see
+"Wiring up a relying party"). Corliss also serves **public** clients, which hold no secret: the
 Claude apps, Claude Code, and the SCN Sync plugin for Obsidian. They sign a
 member in to reach [scn-notes](https://github.com/Z-Space-Society/scn-notes),
 where the member's notes live. The design is in
@@ -1433,7 +1429,7 @@ where the member's notes live. The design is in
   `client_id` as a metadata document only when discovery carries both
   `client_id_metadata_document_supported` and the `none` auth method, and
   otherwise looks for a registration endpoint that does not exist here.
-- **A blank `OIDC_CLIENT_SECRET` refuses Open WebUI at the token endpoint.**
+- **A blank `OIDC_CLIENT_SECRET` refuses that client at the token endpoint.**
   It used to compare equal to a request that sent no secret. With `none` now
   advertised, that comparison could not stand.
 
@@ -1678,48 +1674,44 @@ A member then pastes the notes address shown at `/notes/connect/` into the SCN S
 plugin, and adds the MCP address there to whatever MCP client they use. Their
 Private workspace is made by whichever of the three asks first.
 
-## Wiring up a relying party (Open WebUI shown)
+## Wiring up a relying party
 
-```bash
-ENABLE_OAUTH_SIGNUP=true
-OAUTH_CLIENT_ID=open-webui                       # must equal OIDC_CLIENT_ID here
-OAUTH_CLIENT_SECRET=<shared secret>              # must equal OIDC_CLIENT_SECRET here
-OPENID_PROVIDER_URL=https://<PUBLIC_BASE_URL>/.well-known/openid-configuration
-OAUTH_SCOPES=openid email profile
-OAUTH_USERNAME_CLAIM=handle                      # we emit `handle` (= the atproto handle)
-OAUTH_EMAIL_CLAIM=email                          # present when the member's PDS supplied one
-ENABLE_OAUTH_BACKCHANNEL_LOGOUT=true             # exposes POST /oauth/backchannel-logout
-REDIS_URL=redis://…                              # required, or the RP cannot revoke its own JWTs
-```
+There are two confidential-client slots, each a fixed entry in
+`oidc.confidential_clients` built from its own flat settings:
 
-Register the RP's redirect URI in Corliss's `OIDC_REDIRECT_URIS`
-(e.g. `https://owui.example.com/oauth/oidc/callback`), and its back-channel
-logout endpoint in `OIDC_BACKCHANNEL_LOGOUT_URI` — its *internal* address, since
-that call is service-to-service and has no business routing out through public
-DNS and back in through the edge.
+| Setting | Meaning |
+| ------- | ------- |
+| `OIDC_CLIENT_ID` | A general relying party's `client_id`, open to any member. Default `open-webui`, a leftover of the RP it was built for. |
+| `OIDC_CLIENT_SECRET` | Its secret. Blank refuses it at the token endpoint. |
+| `OIDC_REDIRECT_URIS` | Its redirect URIs, matched exactly. |
+| `OIDC_BACKCHANNEL_LOGOUT_URI` | Where to POST a `logout_token` on sign-out and on revocation — its *internal* address, since that call is service-to-service. Blank sends nothing. |
 
-**There are two confidential clients: this one, and the Beszel hub below.**
+The other slot is the admins-only Beszel hub, below. **The general slot is
+unused today:** Open WebUI held it until it was removed from the cluster, and
+zai-ops no longer renders these settings, so they read as blank and the
+`open-webui` client is refused. A new member-facing RP goes here. Point it at
+`https://<PUBLIC_BASE_URL>/.well-known/openid-configuration`, ask for
+`openid email profile`, and key accounts on `preferred_username` or `sub`.
+
 Claude, Claude Code and SCN Sync are not wired up this way: they register
 nothing here and hold no secret. A public client needs only the resource it
 asks for in `OIDC_RESOURCES`. See "Public
 clients: Claude, Claude Code and SCN Sync".
 
-**Redis is not optional on the RP side, and not merely for logout.** Open WebUI
-can drop stored OAuth sessions without it, but revoking an already-issued JWT is
-what makes a logout token mean anything, and that needs the revocation store. Be
-deliberate about it: once `REDIS_URL` is set, Open WebUI consults Redis on
-*every* authenticated request, so Redis being unreachable takes chat down rather
-than degrading it. See zai-ops' `docs/roles/redis.md` for the full shape of that
-trade.
+**Back-channel logout needs a revocation store on the RP side.** An RP that
+mints its own session JWT after the exchange can only honour a `logout_token`
+by recording "every token for this member issued before now is dead"
+somewhere it checks on each request. Open WebUI used Redis for that, which put
+Redis on every authenticated request; see zai-ops' `docs/roles/redis.md` for
+the shape of that trade before wiring a new RP the same way.
 
 **`id_token` claims:** `sub` = DID, `handle` (also `preferred_username`),
 `iss`/`aud`/`exp`/`iat`/`nonce`, `sid` (the `OidcSession` a later `logout_token`
 will name), plus `name` and `email` + `email_verified` when the member has them.
 
 - **`name` is who they are; `preferred_username` is what you key them on.** The
-  handle claims are unconditional and are still the RP's account identity —
-  `OAUTH_USERNAME_CLAIM=handle` above stays as it is. `name` is what Open WebUI
-  shows a person, and it needs no configuration to be picked up.
+  handle claims are unconditional and are still the RP's account identity.
+  `name` is what an RP shows a person.
 - **Both optional claims are omitted, never sent empty.** An RP reading `name`
   as a display name will happily render `""` over the username it would
   otherwise have fallen back to, so an empty claim is worse than no claim.
@@ -1750,7 +1742,7 @@ second confidential client, and **only roster admins may complete it**.
   built from its own flat settings. A list setting with a per-entry "admins
   only" field would put the monitoring hub one typo away from every member.
 - **The roster is asked at `/oidc/authorize`, after GATE.** A non-member is
-  sent home as for Open WebUI. A member who is not an admin gets a 403
+  sent home. A member who is not an admin gets a 403
   `access_denied` page and no code: home would tell them they are a member,
   which they already know.
 - **It asks `membership.is_cluster_admin`, never `User.is_cluster_admin`.**
@@ -1770,8 +1762,8 @@ second confidential client, and **only roster admins may complete it**.
   Only roster admins reach this token, so the address is vouched for by the
   gate rather than the PDS. The trade-off: PocketBase matches a returning user
   by verified email, so an admin who types another hub user's address signs in
-  as that user. Every hub user is a cluster admin. Open WebUI still gets the
-  PDS's word.
+  as that user. Every hub user is a cluster admin. Any other client still
+  gets the PDS's word.
 
 ## Deployment
 

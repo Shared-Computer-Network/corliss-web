@@ -193,28 +193,16 @@ class HomeViewTests(NoRosterMixin, TestCase):
         resp = self.client.get(reverse("home"))
         self.assertNotContains(resp, "Apply for membership")
 
-    @override_settings(OPENWEBUI_URL="https://owui.example.com")
-    def test_member_is_welcomed_and_pointed_at_both_ways_in(self):
+    def test_member_is_welcomed_and_pointed_at_the_api(self):
         _grant()
         self.client.force_login(self.user)
         resp = self.client.get(reverse("home"))
         self.assertContains(resp, "Welcome to the cluster")
-        self.assertContains(resp, "https://owui.example.com")
-        self.assertContains(resp, reverse("api"))
-
-    @override_settings(OPENWEBUI_URL="")
-    def test_no_chat_url_drops_the_chat_block_but_keeps_the_api_one(self):
-        # Same rule the nav follows: the page must not offer what is not
-        # deployed. The API half is served by this app and always there.
-        _grant()
-        self.client.force_login(self.user)
-        resp = self.client.get(reverse("home"))
-        # The button's own words. It was "Open chat" until the page and the nav
-        # started calling the thing by its name; an assertion left on the old
-        # label passes for the wrong reason, since the old string is absent
-        # whether or not the block rendered.
-        self.assertNotContains(resp, "Open Web UI")
         self.assertContains(resp, "Create an API key")
+        self.assertContains(resp, reverse("api"))
+        # Open WebUI was removed in v1.16.0: no block, no nav entry.
+        self.assertNotContains(resp, "Open Web UI")
+        self.assertNotContains(resp, "Open WebUI")
 
     def test_a_non_member_is_not_welcomed_in(self):
         self.client.force_login(self.user)
@@ -613,7 +601,6 @@ class SystemsViewTests(NoRosterMixin, TestCase):
             "LiteLLM",
             "PDS",
             "Corliss",
-            "Open WebUI",
             "scn-chat",
         ):
             self.assertContains(resp, service)
@@ -708,7 +695,7 @@ class SystemsViewTests(NoRosterMixin, TestCase):
         self.assertEqual(resp.status_code, 200)
         # Corliss served it and Postgres answered, whatever else is unreachable.
         self.assertContains(resp, "status__dot--up")
-        for service in ("Garage", "Redis", "Open WebUI"):
+        for service in ("Garage", "Redis", "scn-chat"):
             self.assertContains(resp, service)
 
 
@@ -2535,7 +2522,6 @@ class ParascribeViewTests(NoRosterMixin, TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertNotContains(resp, "tabs__bar")
 
-    @override_settings(OPENWEBUI_URL="")
     def test_the_tools_menu_links_it_for_a_non_member(self):
         self.client.force_login(self.user)
         resp = self.client.get(reverse("home"))

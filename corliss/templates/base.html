@@ -85,10 +85,9 @@
         same thing to a screen reader that the colour says to everyone else, and
         the title answers the question the closed door raises.
 
-        Open WebUI still hides entirely when OPENWEBUI_URL is unset. A disabled entry
-        says "not for you yet"; on a cluster with no chat deployed, that would be
-        a different and false statement. Chat hides entirely when CHAT_URL is
-        unset, for the same reason.
+        Chat hides entirely when CHAT_URL is unset. A disabled entry says "not
+        for you yet"; on a cluster with no chat deployed, that would be a
+        different and false statement.
 
         Notes is a menu, the same markup as About, with Workspaces (the
         member's Private workspace and the workspaces they are in) and Connect
@@ -128,11 +127,9 @@
         Tools: the things a member points at the cluster, in two groups that are
         genuinely different rather than one list with a rule in it.
 
-        **Hosted apps run here and answer to GATE.** Open WebUI is on our
-        machines, signs the member in as themselves, and is closed to a
-        non-member exactly the way the API is. Parascribe has no UI, so its
-        entry is our own page about it, open to anyone signed in; the key it
-        needs is what answers to GATE.
+        **Hosted apps run here and answer to GATE.** Parascribe has no UI, so
+        its entry is our own page about it, open to anyone signed in; the key
+        it needs is what answers to GATE.
 
         **Useful tools are somebody else's software**, listed because they speak
         the API this cluster serves. Nothing here grants them anything and there
@@ -150,15 +147,6 @@
 
             <div class="nav__dropdown nav__dropdown--left">
               <div class="nav__dropdown-label">Hosted apps</div>
-              {% if OPENWEBUI_URL %}
-                {% if user.may_enter %}
-                  <a class="nav__dropdown-item" href="{{ OPENWEBUI_URL }}">Open WebUI</a>
-                {% else %}
-                  <span class="nav__dropdown-item nav__dropdown-item--closed"
-                        aria-disabled="true"
-                        title="Members only. A cluster admin has to let you in first.">Open WebUI</span>
-                {% endif %}
-              {% endif %}
               <a class="nav__dropdown-item" href="{% url 'parascribe' %}">Transcriptions (Parascribe)</a>
               <div class="nav__dropdown-rule"></div>
 
@@ -166,7 +154,7 @@
               {% comment %}
               Hard-coded rather than settings: these are third-party software,
               the same on every cluster, so per-cluster values could only ever
-              be the same values written twice. Contrast OPENWEBUI_URL, which is this
+              be the same values written twice. Contrast CHAT_URL, which is this
               cluster's own deployment and genuinely differs.
 
               Ordered by how much a reader has to install before the tool does

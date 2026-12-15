@@ -140,10 +140,6 @@ BESZEL_OIDC_REDIRECT_URIS = env.list("BESZEL_OIDC_REDIRECT_URIS", default=[])
 OIDC_RESOURCES = env("OIDC_RESOURCES", default="")
 
 # --- UI ---------------------------------------------------------------------
-# Public origin of the cluster's Open WebUI. Blank hides the nav's "Open WebUI"
-# entry and the home page block entirely — e.g. local dev with none configured.
-OPENWEBUI_URL = env("OPENWEBUI_URL", default="")
-
 # Public origin of the cluster's scn-chat (chat.<domain>). Blank hides the nav's
 # "Chat" entry. This is the origin a member's browser opens; it is deliberately
 # not SCN_CHAT_URL, the internal address /systems/ probes, and the two must not
@@ -243,7 +239,7 @@ LITELLM_MAX_KEYS_PER_MEMBER = env.int("LITELLM_MAX_KEYS_PER_MEMBER", default=5)
 # none of them and the page is correct with every row grey.
 #
 # The services below need settings at all only because Corliss has no other
-# relationship with them. HappyView, LiteLLM and Open WebUI are already reached
+# relationship with them. HappyView and LiteLLM are already reached
 # by address elsewhere in this file and their probes reuse those — a second
 # setting naming the same host is a second thing to get wrong.
 #

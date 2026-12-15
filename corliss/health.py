@@ -10,7 +10,7 @@ knowing that Garage exists.
 guessing.** It runs in its own CT on `vmbr1`, the same bridge as every service
 below, so each probe is one hop to a neighbour. The addresses are therefore
 INTERNAL without exception: a probe pointed at a public origin measures the
-edge rather than the service, and `API_URL`/`OPENWEBUI_URL`/`CHAT_URL` are
+edge rather than the service, and `API_URL`/`CHAT_URL` are
 hrefs for a browser, never probe targets.
 
 **Three states, and the third one is load-bearing.** `up` and `down` are
@@ -133,10 +133,10 @@ class Probe:
 def _origin(url):
     """`scheme://host:port` of a URL, dropping any path it carries.
 
-    Two settings reached below are addresses of a service rather than of an
-    endpoint — `OIDC_BACKCHANNEL_LOGOUT_URI` names a specific path, and the
-    registry URL has historically been written both ways — so the health path
-    is appended to the origin instead of assumed to be all there is.
+    Some settings reached below are addresses of a service rather than of an
+    endpoint — the registry URL has historically been written both ways — so
+    the health path is appended to the origin instead of assumed to be all
+    there is.
     """
     if not url:
         return ""
@@ -342,17 +342,6 @@ def _beszel():
     return _http("beszel", origin + "/api/health" if origin else "")
 
 
-def _open_webui():
-    """`/health`, at the internal address back-channel logout already names.
-
-    Derived from `OIDC_BACKCHANNEL_LOGOUT_URI` rather than given a setting of
-    its own: that value is already the internal origin of the same service, and
-    a second setting for the same host is a second thing to get wrong.
-    """
-    origin = _origin(settings.OIDC_BACKCHANNEL_LOGOUT_URI)
-    return _http("open-webui", origin + "/health" if origin else "")
-
-
 # --- the manifests ------------------------------------------------------------
 
 
@@ -495,7 +484,6 @@ STACK = [
             Probe(
                 "corliss", "Corliss", "Login, membership, OIDC, and API keys", _corliss
             ),
-            Probe("open-webui", "Open WebUI", "Chat app", _open_webui),
             Probe(
                 "scn-chat",
                 "scn-chat",
